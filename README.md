@@ -2,7 +2,7 @@
 
 Personal site of Ziad Sabry, Founder & Builder at Cyreax. English and Arabic, dark and light, with a private dashboard at `/admin` that edits everything on the page.
 
-Built with Next.js 16, React 19, TypeScript and Postgres. Plain CSS, no UI library.
+Built with JavaScript, Next.js 16, React 19 and Postgres. Plain CSS, no UI library.
 
 ## Run it
 
