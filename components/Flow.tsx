@@ -1,0 +1,66 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { usePrefs } from './Prefs';
+import { Nova } from './Nova';
+import { t, type Case } from '@/lib/content';
+
+const Arrow = ({ back }: { back?: boolean }) => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className={back ? 'back-arrow' : ''}><path d="M4 12h15M13 5.5 19.5 12 13 18.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+/** Screens where Nova stands on something real: the edge it walks on, in % of the picture. */
+const PET: Record<string, React.CSSProperties> = { '/flow/ci-ask.webp': { left: '12.4%', right: '7.3%', top: '4%', height: '50.9%' } };
+
+/** A product's screens on a ring: it turns by itself while in view, and by arrows, drag, keys or name. It never ends. */
+export function Flow({ c, eager }: { c: Case; eager?: boolean }) {
+  const { tr, lang, site } = usePrefs();
+  const root = useRef<HTMLDivElement>(null);
+  const big = useRef<HTMLDialogElement>(null);
+  const from = useRef<number | null>(null), dragged = useRef(false);
+  const items = c.flow.filter((x) => x.img), n = items.length;
+  const [at, setAt] = useState(0);
+  const [auto, setAuto] = useState(true), [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!root.current) return;
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.45 });
+    io.observe(root.current);
+    return () => io.disconnect();
+  }, []);
+  // Bring the current name into view in the strip without moving the page.
+  useEffect(() => {
+    const li = root.current?.querySelector<HTMLElement>('.steps [aria-current]'), ol = li?.closest('ol');
+    if (li && ol) ol.scrollTo({ left: li.offsetLeft - ol.clientWidth / 2 + li.clientWidth / 2, behavior: 'smooth' });
+  }, [at]);
+  if (!n) return c.shot ? <div className="flow browser one"><div className="stage"><img src={c.shot} width={1440} height={900} loading={eager ? 'eager' : 'lazy'} alt={`${c.title}: ${tr(t('home page', 'الصفحة الرئيسية'))}`} /></div></div> : null;
+  const side = lang === 'ar' ? -1 : 1, now = at % n;
+  const turn = (k: number) => setAt((v) => (((v + k) % n) + n) % n);
+  const pick = (k: number) => { setAuto(false); turn(k); };
+  return (
+    <div ref={root} className={`flow ${c.device === 'phone' ? 'phone' : 'browser'} ${seen && auto ? 'run' : ''}`} role="group" aria-roledescription={tr(t('carousel', 'عرض شاشات'))} aria-label={c.title}
+      onKeyDown={(e) => { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (k && n > 1) { e.preventDefault(); pick(k * side); } }}>
+      <div className="stage" onPointerDown={(e) => { from.current = e.clientX; dragged.current = false; }} onPointerUp={(e) => {
+        const d = from.current === null ? 0 : e.clientX - from.current; from.current = null;
+        if (Math.abs(d) > 40 && n > 1) { dragged.current = true; pick(d * side < 0 ? 1 : -1); }
+      }}>
+        {items.map((x, i) => {
+          let d = (i - now + n) % n; if (d > n / 2) d -= n;
+          return <button key={i} type="button" className="screen" tabIndex={-1} aria-hidden={d !== 0} data-far={Math.abs(d) > (c.device === 'phone' ? 2 : 1) ? '' : undefined}
+            style={{ '--d': d * side, '--a': Math.abs(d), zIndex: 20 - Math.abs(d) } as React.CSSProperties} onClick={() => { if (dragged.current) return; if (d) pick(d); else { setAuto(false); big.current?.showModal(); } }}>
+            <img src={x.img} draggable={false} loading={eager && !i ? 'eager' : 'lazy'} alt={d === 0 ? `${c.title}: ${tr(x.title)}` : ''} />
+          </button>;
+        })}
+        {PET[items[now].img] && site.founder.bot && <div className="pet" key={`pet${now}`}><div className="nova-zone" style={PET[items[now].img]}><Nova lines={site.founder.play.map((s) => tr(s.text)).filter(Boolean)} home={0.2} onPlay={() => setAuto(false)} /></div></div>}
+        {n > 1 && <>
+          <button type="button" className="turn-btn go-prev" onClick={() => pick(-1)} aria-label={tr(t('Previous screen', 'الشاشة اللي قبلها'))}><Arrow back /></button>
+          <button type="button" className="turn-btn go-next" onClick={() => pick(1)} aria-label={tr(t('Next screen', 'الشاشة اللي بعدها'))}><Arrow /></button>
+        </>}
+      </div>
+      <div className="tell" aria-live={auto ? 'off' : 'polite'} key={now}><b>{tr(items[now].title)}</b><p>{tr(items[now].text)}</p></div>
+      <button type="button" className="zoom" onClick={() => { setAuto(false); big.current?.showModal(); }}>{tr(t('View full size', 'افتحها كبيرة'))}</button>
+      <dialog ref={big} className="big" aria-label={`${c.title}: ${tr(items[now].title)}`} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <form method="dialog"><b>{tr(items[now].title)}</b><button>{tr(t('Close', 'اقفل'))}</button></form>
+        <div tabIndex={0}><img src={items[now].img} loading="lazy" alt={`${c.title}: ${tr(items[now].title)}`} /></div>
+      </dialog>
+      {n > 1 && <div className="track"><ol className="steps">{items.map((x, i) => <li key={i}><button type="button" aria-current={i === now ? 'step' : undefined} onClick={() => pick(i - now)}>{tr(x.title)}<i onAnimationEnd={() => turn(1)} /></button></li>)}</ol>
+        <button type="button" className="hold" onClick={() => setAuto(!auto)} aria-label={auto ? tr(t('Pause the screens', 'وقّف الحركة')) : tr(t('Play the screens', 'شغّل الحركة'))}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d={auto ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} /></svg></button></div>}
+    </div>
+  );
+}
