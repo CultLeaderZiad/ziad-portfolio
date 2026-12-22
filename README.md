@@ -1,5 +1,7 @@
 # Ziad Sabry, portfolio
 
+**Live: https://ziad-portfolio-xi.vercel.app**
+
 Personal site of Ziad Sabry, Founder & Builder at Cyreax. English and Arabic, dark and light, with a private dashboard at `/admin` that edits everything on the page.
 
 Built with JavaScript, Next.js 16, React 19 and Postgres. Plain CSS, no UI library.
