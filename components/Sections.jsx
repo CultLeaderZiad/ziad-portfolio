@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { usePrefs } from './Prefs';
 import { t } from '@/lib/content';
 
-const mono = new Set(['vercel', 'github', 'nextjs', 'railway', 'expo', 'elevenlabs', 'groq', 'render', 'mysql', 'whatsapp']);
+const mono = new Set(['vercel', 'github', 'nextjs', 'railway', 'expo', 'elevenlabs', 'groq', 'render', 'mysql', 'whatsapp', 'hostinger']);
 export function Logo({ name, icon }) {
   if (!icon)
     return (
