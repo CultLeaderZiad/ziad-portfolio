@@ -1,423 +1,587 @@
 'use client';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { optionIn, textIn } from '@/lib/admin-text';
 import { blankOf, schema } from '@/lib/schema';
+import { Desk, Fields, Icon, Input, List, Pick, Tools, VisSwitch, call, gapText, gaps, useDesk, useDrag, useList } from './AdminFields';
+import { Nova } from './Nova';
+import { Prefs } from './Prefs';
 
-const call = async (url, init) => {
-  const r = await fetch(url, init).catch(() => null),
-    j = await r?.json().catch(() => ({}));
-  if (!r?.ok) throw new Error(j?.error ?? 'مفيش اتصال بالسيرفر');
-  return j;
-};
-export function Login() {
+const menu = [
+  ['', ['home']],
+  ['المحتوى', ['cases', 'posts', 'videos', 'bench']],
+  ['سكاشن الصفحة', ['hero', 'skills', 'founder', 'stack', 'how', 'education', 'activity', 'contact']],
+  ['الإعدادات', ['show', 'links']],
+  ['المكتبة', ['media', 'inbox']],
+];
+const labels = { home: 'الرئيسية', media: 'الصور والملفات', inbox: 'الرسايل', ...Object.fromEntries(schema.map((x) => [x.k, x.label])) };
+const field = Object.fromEntries(schema.map((x) => [x.k, x]));
+const paged = ['cases', 'posts'];
+
+/** The dashboard keeps its own language, separate from the one visitors pick. */
+function useLang(start) {
+  const [lang, set] = useState(start);
+  const flip = () => {
+    const l = lang === 'ar' ? 'en' : 'ar',
+      d = document.documentElement;
+    document.cookie = `admin_lang=${l};path=/admin;max-age=31536000;samesite=strict`;
+    d.lang = l;
+    d.dir = l === 'ar' ? 'rtl' : 'ltr';
+    set(l);
+  };
+  return { lang, flip, L: textIn(lang), O: optionIn(lang) };
+}
+const LangButton = ({ lang, flip }) => (
+  <button type="button" className="quiet lang-btn" lang={lang === 'ar' ? 'en' : 'ar'} onClick={flip}>
+    {lang === 'ar' ? 'English' : 'عربي'}
+  </button>
+);
+function Theme({ L }) {
+  const [light, set] = useState(false);
+  useEffect(() => set(document.documentElement.dataset.theme === 'light'), []);
+  return (
+    <button
+      type="button"
+      className="vis"
+      role="switch"
+      aria-checked={light}
+      onClick={() => {
+        const x = light ? 'dark' : 'light';
+        document.documentElement.dataset.theme = x;
+        try {
+          localStorage.setItem('theme', x);
+        } catch {}
+        set(!light);
+      }}
+    >
+      <i />
+      {L('فاتح')}
+    </button>
+  );
+}
+
+export function Login({ start }) {
+  const { lang, flip, L } = useLang(start);
   const [m, setM] = useState(''),
     [p, setP] = useState(''),
     [err, setErr] = useState(''),
     [busy, setBusy] = useState(false);
   return (
-    <form
-      className="login"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setErr('');
-        try {
-          await call('/api/admin/session', { method: 'POST', body: JSON.stringify({ email: m, password: p }) });
-          location.reload();
-        } catch (x) {
-          setErr(x.message);
-          setBusy(false);
-        }
-      }}
-    >
-      <h1>لوحة التحكم</h1>
-      <label>
-        الإيميل
-        <input type="email" value={m} onChange={(e) => setM(e.target.value)} autoComplete="username" dir="ltr" autoFocus required />
-      </label>
-      <label>
-        الباسورد
-        <input type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" dir="ltr" required />
-      </label>
-      <button className="btn" disabled={busy}>
-        ادخل
-      </button>
-      {err && (
-        <p className="err" role="alert">
-          {err}
-        </p>
-      )}
-    </form>
+    <div className="adm door" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      <LangButton lang={lang} flip={flip} />
+      <form
+        className="login"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setErr('');
+          try {
+            await call('/api/admin/session', { method: 'POST', body: JSON.stringify({ email: m, password: p }) });
+            location.reload();
+          } catch (x) {
+            setErr(x.message);
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="door-bot">
+          <Prefs site={null}>
+            <div className="nova-zone">
+              <Nova chatty key={lang} lines={[L('أهلاً يا زياد. الموقع مستنيك.'), L('امسكني وارميني لو زهقان.')]} home={0.5} />
+            </div>
+          </Prefs>
+        </div>
+        <h1>{L('لوحة التحكم')}</h1>
+        <label>
+          {L('الإيميل')}
+          <input type="email" value={m} onChange={(e) => setM(e.target.value)} autoComplete="username" dir="ltr" autoFocus required />
+        </label>
+        <label>
+          {L('الباسورد')}
+          <input type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" dir="ltr" required />
+        </label>
+        {err && (
+          <p className="err" role="alert">
+            {L(err)}
+          </p>
+        )}
+        <button className="btn" disabled={busy}>
+          {L(busy ? 'بيدخّلك…' : 'ادخل')}
+        </button>
+      </form>
+    </div>
   );
 }
 
-const Files = createContext({ media: [], add: () => {} });
-function Input({ f, v, set }) {
-  const [busy, setBusy] = useState(false),
-    [err, setErr] = useState('');
-  const { media, add } = useContext(Files);
-  if (f.type === 'group') return <Fields fs={f.fields} v={v} set={set} />;
-  if (f.type === 'list') return <List f={f} v={v} set={set} />;
-  if (f.type === 'bool')
-    return (
-      <label className="check">
-        <input type="checkbox" checked={v} onChange={(e) => set(e.target.checked)} />
-        {f.label}
-      </label>
-    );
-  if (f.type === 'multi')
-    return (
-      <fieldset>
-        <legend>{f.label}</legend>
-        <div className="opts">
-          {f.options.map((o) => (
-            <label className="check" key={o}>
-              <input type="checkbox" checked={v.includes(o)} onChange={(e) => set(e.target.checked ? [...v, o] : v.filter((x) => x !== o))} />
-              <span dir="ltr">{o}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    );
-  if (f.type === 'tt' || f.type === 'tta') {
-    const T = f.type === 'tta' ? 'textarea' : 'input';
-    return (
-      <fieldset>
-        <legend>{f.label}</legend>
-        {f.hint && <small>{f.hint}</small>}
-        <div className="pair">
-          <label>
-            English
-            <T dir="ltr" value={v.en} onChange={(e) => set({ ...v, en: e.target.value })} />
-          </label>
-          <label>
-            عربي
-            <T dir="rtl" value={v.ar} onChange={(e) => set({ ...v, ar: e.target.value })} />
-          </label>
-        </div>
-      </fieldset>
-    );
-  }
-  if (f.type === 'select')
-    return (
-      <label>
-        {f.label}
-        <select dir="ltr" value={v} onChange={(e) => set(e.target.value)}>
-          {f.options.map((o) => (
-            <option key={o} value={o}>
-              {o || 'none'}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  if (f.type === 'image' || f.type === 'pdf') {
-    const pdf = f.type === 'pdf';
-    return (
-      <fieldset className="file">
-        <legend>{f.label}</legend>
-        {v ? (
-          pdf ? (
-            <a href="/cv" target="_blank">
-              افتح الملف المحفوظ
-            </a>
-          ) : (
-            <img className="thumb" src={v} alt="" />
-          )
-        ) : (
-          <p className="none">{pdf ? 'مفيش ملف.' : 'مفيش صورة.'}</p>
-        )}
-        <div className="row">
-          <label className="pick">
-            {busy ? 'بيترفع…' : v ? 'ارفع غيرها' : 'ارفع من جهازك'}
-            <input
-              type="file"
-              accept={pdf ? 'application/pdf' : 'image/jpeg,image/png,image/webp'}
-              disabled={busy}
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setBusy(true);
-                setErr('');
-                const b = new FormData();
-                b.set('file', file);
-                try {
-                  const { url } = await call('/api/admin/upload', { method: 'POST', body: b });
-                  add(url, pdf);
-                  set(url);
-                } catch (x) {
-                  setErr(x.message);
-                }
-                setBusy(false);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          {v && (
-            <button type="button" className="del" onClick={() => set('')}>
-              شيلها
-            </button>
-          )}
-        </div>
-        {!pdf && media.some((m) => !m.pdf) && (
-          <details>
-            <summary>اختار من صورك المرفوعة</summary>
-            <div className="gal">
-              {media
-                .filter((m) => !m.pdf)
-                .map((m) => (
-                  <button type="button" key={m.id} aria-pressed={v.endsWith(m.id)} aria-label="استخدم الصورة دي" onClick={() => set('/media/' + m.id)}>
-                    <img src={'/media/' + m.id} alt="" loading="lazy" />
-                  </button>
-                ))}
-            </div>
-          </details>
-        )}
-        {err && (
-          <p className="err" role="alert">
-            {err}
-          </p>
-        )}
-      </fieldset>
-    );
-  }
+const when = (at, lang) => new Date(at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+const cover = (it) => it.flow?.[0]?.img || it.shot;
+
+/** The real site in a frame, drawn at full size and scaled to fit. */
+function Preview({ stamp }) {
+  const { L } = useDesk();
+  const box = useRef(null);
+  const [phone, setPhone] = useState(false),
+    [k, setK] = useState(0);
+  const w = phone ? 390 : 1280,
+    h = phone ? 780 : 800;
+  useEffect(() => {
+    // Skipped on phones: the real site is one tap away and the frame would only slow the page down.
+    const ro = new ResizeObserver(([e]) => setK(innerWidth < 900 ? 0 : Math.min(1, e.contentRect.width / w, 560 / h)));
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [w, h]);
   return (
-    <label>
-      {f.label}
-      {f.hint && <small>{f.hint}</small>}
-      <input dir={['url', 'slug'].includes(f.type) ? 'ltr' : 'auto'} value={v} onChange={(e) => set(e.target.value)} />
-    </label>
+    <section className="a-now">
+      <div className="head">
+        <h2>{L('موقعك دلوقتي')}</h2>
+        <div className="seg">
+          {['كمبيوتر', 'موبايل'].map((n, i) => (
+            <button type="button" key={n} aria-pressed={phone === !!i} onClick={() => setPhone(!!i)}>
+              {L(n)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div ref={box} className="glass" style={{ height: k ? h * k : undefined }}>
+        {k > 0 && <iframe key={stamp} src="/" title={L('موقعك دلوقتي')} style={{ width: w, height: h, transform: `scale(${k})`, marginInlineStart: 0, left: `calc(50% - ${(w * k) / 2}px)` }} />}
+      </div>
+      <p className="none">{L('المعاينة بتتحدّث بعد الحفظ.')}</p>
+    </section>
   );
 }
-const Fields = ({ fs, v, set }) => (
-  <div className="fields">
-    {fs.map((f) => (
-      <Input key={f.k} f={f} v={v[f.k]} set={(x) => set((p) => ({ ...p, [f.k]: typeof x === 'function' ? x(p[f.k]) : x }))} />
-    ))}
-  </div>
-);
-function List({ f, v, set }) {
-  const [open, setOpen] = useState(-1);
-  const name = (it) => {
-    const x = it[f.title];
-    return (typeof x === 'string' ? x : x?.ar || x?.en) || 'من غير عنوان';
-  };
-  const move = (i, d) => {
-    set((p) => {
-      const a = [...p];
-      [a[i], a[i + d]] = [a[i + d], a[i]];
-      return a;
-    });
-    setOpen(-1);
-  };
+
+function Home({ v, inbox, go, stamp }) {
+  const { L, lang } = useDesk();
+  const todo = [];
+  if (!v.links.cv) todo.push(['الـ CV لسه ما اترفعش', '', 'links']);
+  else if (!v.links.showCv) todo.push(['الـ CV مرفوع بس مخفي عن الناس', '', 'links']);
+  v.cases.forEach((c, i) => {
+    if (c.hidden) todo.push(['مخفي عن الناس', c.title, 'cases', i]);
+    else if (c.page && !cover(c)) todo.push(['مفيش صور للشاشات', c.title, 'cases', i]);
+    gaps(field.cases.fields, c).forEach((g) => todo.push([gapText[g], c.title, 'cases', i]));
+  });
+  if (!v.posts.some((p) => p.published)) todo.push(['لسه ما كتبتش أي مقال، فالبلوج مش باين', '', 'posts']);
+  if (!v.videos.some((p) => !p.hidden)) todo.push(['لسه مفيش فيديوهات، فالسكشن مش باين', '', 'videos']);
+  return (
+    <div className="home">
+      <Preview stamp={stamp} />
+      <div className="side">
+        <section>
+          <h2>{L('ناقصك')}</h2>
+          {!todo.length && <p className="none">{L('مفيش حاجة ناقصة.')}</p>}
+          <ul className="todo">
+            {todo.map(([text, name, tab, i]) => (
+              <li key={text + name}>
+                <button type="button" onClick={() => go(tab, i)}>
+                  {name && <bdi>{name}</bdi>}
+                  <span>{L(text)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>{L('آخر الرسايل')}</h2>
+          {!inbox.length && <p className="none">{L('لسه مفيش رسايل. اللي يبعتلك من الموقع هتلاقيه هنا.')}</p>}
+          <ul className="todo">
+            {inbox.slice(0, 3).map((m) => (
+              <li key={m.id}>
+                <button type="button" onClick={() => go('inbox')}>
+                  <bdi>{m.name || L('من غير اسم')}</bdi>
+                  <span className="clip" dir="auto">
+                    {m.body}
+                  </span>
+                  <small>{when(m.at, lang)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Projects({ f, v, set, go }) {
+  const { L, lang } = useDesk();
+  const { name, move, change, remove } = useList(f, v, set);
+  const drag = useDrag(move);
   return (
     <section className="list">
       <div className="list-top">
-        <h3>{f.label}</h3>
         <button
           type="button"
+          className="line add"
           onClick={() => {
-            set((p) => [blankOf(f.fields), ...p]);
-            setOpen(0);
+            set((p) => [{ ...blankOf(f.fields), page: true }, ...p]);
+            go('cases', 0);
           }}
         >
-          ضيف جديد
+          <Icon n="plus" />
+          {L('ضيف مشروع')}
         </button>
       </div>
-      {!v.length && <p className="none">لسه مفيش حاجة هنا.</p>}
-      <ul>
+      {!v.length && <p className="none">{L('لسه مفيش حاجة هنا.')}</p>}
+      <ul className="cards">
         {v.map((it, i) => (
-          <li key={i}>
-            <div className="bar">
-              <button type="button" className="name" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
+          <li key={i} className={it.hidden ? 'card away' : 'card'} style={{ '--c': `var(--c-${it.color})` }} {...drag.target(i)}>
+            <button type="button" className="face" onClick={() => go('cases', i)}>
+              <span className={`mat a-${it.device}`}>
+                {it.device === 'phone' && it.flow.length > 1 ? it.flow.slice(0, 3).map((s) => <img key={s.img} src={s.img} alt="" loading="lazy" />) : cover(it) ? <img src={cover(it)} alt="" loading="lazy" /> : it.logo ? <img className="a-solo" src={it.logo} alt="" /> : <span>{L('مفيش صورة')}</span>}
+              </span>
+              <span className="who">
+                {it.logo && <img src={it.logo} alt="" />}
                 <bdi>{name(it)}</bdi>
-              </button>
-              {'hidden' in it && (
-                <button type="button" className={it.hidden ? 'off' : ''} aria-pressed={!it.hidden} onClick={() => set((p) => p.map((o, n) => (n === i ? { ...o, hidden: !o.hidden } : o)))}>
-                  {it.hidden ? 'مخفي' : 'ظاهر'}
-                </button>
-              )}
-              <button type="button" disabled={!i} onClick={() => move(i, -1)} aria-label={`طلّع ${name(it)} لفوق`}>
-                ↑
-              </button>
-              <button type="button" disabled={i === v.length - 1} onClick={() => move(i, 1)} aria-label={`نزّل ${name(it)} لتحت`}>
-                ↓
-              </button>
-              <button
-                type="button"
-                className="del"
-                onClick={() => {
-                  if (confirm(`تمسح "${name(it)}"؟`)) {
-                    set((p) => p.filter((_, n) => n !== i));
-                    setOpen(-1);
-                  }
-                }}
-              >
-                امسح
-              </button>
+              </span>
+              <span className="a-tag">{it.tagline[lang] || it.tagline.en || it.tagline.ar || it.line[lang]}</span>
+            </button>
+            <div className="card-do">
+              <span className="grip" title={L('اسحب للترتيب')} {...drag.handle(i)}>
+                <Icon n="grip" />
+              </span>
+              <VisSwitch it={it} name={name(it)} onFlip={(x) => change(i, x)} />
+              <Tools i={i} n={v.length} name={name(it)} move={move} remove={remove} />
             </div>
-            {open === i && <Fields fs={f.fields} v={it} set={(x) => set((p) => p.map((o, n) => (n === i ? (typeof x === 'function' ? x(o) : x) : o)))} />}
           </li>
         ))}
       </ul>
     </section>
   );
 }
-export function Admin({ site, messages, files }) {
+
+function Editor({ f, v, set, i, part, go }) {
+  const { L } = useDesk();
+  const { name, change } = useList(f, v, set);
+  const it = v[i];
+  const slug = it.id ?? it.slug;
+  const parts = f.parts,
+    keys = parts?.[part]?.[1];
+  const live = f.k === 'cases' ? it.page && !it.hidden : it.published;
+  return (
+    <section className="edit" style={{ '--c': `var(--c-${it.color ?? 'leaf'})` }}>
+      <button type="button" className="quiet a-back" onClick={() => go(f.k)}>
+        <Icon n="back" />
+        {L(f.k === 'cases' ? 'كل المشاريع' : 'كل المقالات')}
+      </button>
+      <div className="edit-top">
+        {it.logo && <img src={it.logo} alt="" />}
+        <h2>
+          <bdi>{name(it)}</bdi>
+        </h2>
+        <VisSwitch it={it} name={name(it)} onFlip={(x) => change(i, x)} />
+        {live && slug && (
+          <a className="quiet" href={`/${f.k === 'cases' ? 'work' : 'blog'}/${slug}`} target="_blank">
+            {L('افتح صفحته')}
+            <Icon n="out" />
+          </a>
+        )}
+      </div>
+      {parts && (
+        <div className="seg tabs-row">
+          {parts.map(([n], x) => (
+            <button type="button" key={n} aria-pressed={x === part} onClick={() => go(f.k, i, x)}>
+              {L(n)}
+            </button>
+          ))}
+        </div>
+      )}
+      <Fields fs={keys ? keys.map((k) => f.fields.find((x) => x.k === k)) : f.fields} v={it} set={(x) => change(i, x)} />
+    </section>
+  );
+}
+
+function Library({ used, remove }) {
+  const { L, media, ask } = useDesk();
+  return (
+    <section className="list">
+      <div className="list-top">
+        <Pick many label="ارفع صور" onFile={() => {}} />
+      </div>
+      {!media.length && <p className="none">{L('لسه ما رفعتش حاجة. اللي ترفعه من هنا أو من جوه أي مشروع هيظهر هنا.')}</p>}
+      <div className="gal a-big">
+        {media.map((m) => {
+          const on = used.includes(m.id);
+          return (
+            <figure key={m.id}>
+              {m.pdf ? <p className="paper">PDF</p> : <img src={'/media/' + m.id} alt="" loading="lazy" />}
+              <figcaption>
+                {L(on ? 'مستخدمة' : 'مش مستخدمة')}
+                {!on && (
+                  <button type="button" className="quiet del" onClick={async () => (await ask('تمسح الملف ده نهائي؟ مش هينفع يرجع.', 'امسح')) && remove(m.id)}>
+                    {L('امسح')}
+                  </button>
+                )}
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Inbox({ inbox, remove }) {
+  const { L, lang, ask } = useDesk();
+  if (!inbox.length) return <p className="none">{L('لسه مفيش رسايل. اللي يبعتلك من الموقع هتلاقيه هنا.')}</p>;
+  return (
+    <ul className="mail">
+      {inbox.map((m) => (
+        <li className="msg" key={m.id}>
+          <div>
+            <b>
+              <bdi>{m.name || L('من غير اسم')}</bdi>
+            </b>
+            <bdi dir="ltr">{m.reply}</bdi>
+            <small>{when(m.at, lang)}</small>
+          </div>
+          <p dir="auto">{m.body}</p>
+          <div>
+            <a className="line" href={`mailto:${m.reply}`}>
+              {L('رد عليه')}
+            </a>
+            <button type="button" className="quiet del" onClick={async () => (await ask('تمسح الرسالة دي نهائي؟ مش هينفع ترجع.', 'امسح')) && remove(m.id)}>
+              {L('امسح')}
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Ask({ q, L }) {
+  const ref = useRef(null);
+  useEffect(() => ref.current.showModal(), []);
+  return (
+    <dialog ref={ref} className="ask" aria-labelledby="ask-q" onClose={(e) => q.done(e.currentTarget.returnValue === 'yes')}>
+      <form method="dialog">
+        <p id="ask-q">{L(q.text)}</p>
+        <button className="danger" value="yes">
+          {L(q.yes)}
+        </button>
+        <button className="line" value="no" autoFocus>
+          {L('لأ')}
+        </button>
+      </form>
+    </dialog>
+  );
+}
+
+/** Where you are lives in the address, so the browser's back button works: #cases/2/1 */
+function usePlace() {
+  const [at, setAt] = useState(['home']);
+  useEffect(() => {
+    const read = () => {
+      const [tab, i, part] = location.hash.slice(1).split('/');
+      setAt(labels[tab] ? [tab, i ? +i : undefined, +part || 0] : ['home']);
+    };
+    read();
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
+  const go = (tab, i, part) => {
+    location.hash = [tab, i, part].filter((x) => x !== undefined).join('/');
+    setAt([tab, i, part ?? 0]);
+    if (part === undefined) scrollTo(0, 0);
+  };
+  return [at, go];
+}
+
+export function Admin({ start, site, messages, files }) {
+  const { lang, flip, L, O } = useLang(start);
   const [v, setV] = useState(site),
     [saved, setSaved] = useState(site),
-    [tab, setTab] = useState(schema[0].k);
+    [stamp, setStamp] = useState(0);
   const [note, setNote] = useState(''),
-    [bad, setBad] = useState(false),
+    [err, setErr] = useState(''),
     [busy, setBusy] = useState(false),
+    [open, setOpen] = useState(false),
     [inbox, setInbox] = useState(messages),
-    [media, setMedia] = useState(files);
-  const used = JSON.stringify(v);
+    [media, setMedia] = useState(files),
+    [q, setQ] = useState(null),
+    [snack, setSnack] = useState(null);
+  const [[tab, item, part = 0], jump] = usePlace();
+  const go = (...a) => {
+    setOpen(false);
+    jump(...a);
+  };
   const dirty = v !== saved,
-    f = schema.find((x) => x.k === tab);
+    f = field[tab],
+    inside = paged.includes(tab) && item !== undefined && v[tab][item];
+
+  const ask = (text, yes) => new Promise((ok) => setQ({ text, yes, done: (x) => (setQ(null), ok(x)) }));
+  const toast = (text, undo) => setSnack({ text, undo, id: Date.now() });
+  useEffect(() => {
+    if (!snack) return;
+    const id = setTimeout(() => setSnack(null), 8000);
+    return () => clearTimeout(id);
+  }, [snack]);
+
+  const save = async () => {
+    if (busy || v === saved) return;
+    setBusy(true);
+    setNote('');
+    setErr('');
+    try {
+      await call('/api/admin/site', { method: 'PUT', body: JSON.stringify(v) });
+      setSaved(v);
+      setNote('اتحفظ وظهر على الموقع');
+      setStamp((x) => x + 1);
+    } catch (x) {
+      setErr(x.message);
+    }
+    setBusy(false);
+  };
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => {
+    const key = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
+        e.preventDefault();
+        latest.current();
+      } else if (e.key === 'Escape') setOpen(false);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
   useEffect(() => {
     if (!dirty) return;
     const h = (e) => e.preventDefault();
     addEventListener('beforeunload', h);
     return () => removeEventListener('beforeunload', h);
   }, [dirty]);
-  const save = async () => {
-    setBusy(true);
+
+  const set = (x) => {
     setNote('');
-    try {
-      await call('/api/admin/site', { method: 'PUT', body: JSON.stringify(v) });
-      setSaved(v);
-      setBad(false);
-      setNote('اتحفظ وظهر على السايت');
-    } catch (x) {
-      setBad(true);
-      setNote(x.message);
-    }
-    setBusy(false);
+    setErr('');
+    setV((p) => ({ ...p, [tab]: typeof x === 'function' ? x(p[tab]) : x }));
   };
+  const drop = (kind, setter) => async (id) => {
+    try {
+      await call(`/api/admin/${kind}?id=${id}`, { method: 'DELETE' });
+      setter((a) => a.filter((x) => x.id !== id));
+    } catch (x) {
+      setErr(x.message);
+    }
+  };
+  // "Projects 1: link: reason" names the place to fix.
+  const [, spot, nth] = err.split(': ')[0].match(/^(.*?)(?: (\d+))?$/) ?? [];
+  const place = err.includes(': ') && schema.find((x) => x.label === spot);
+
   return (
-    <Files.Provider value={{ media, add: (u, pdf) => setMedia((m) => [{ id: u.split('/').pop(), pdf }, ...m]) }}>
-      <header className="adm-top">
-        <h1>لوحة التحكم</h1>
-        <p role="status" className={bad ? 'err' : ''}>
-          {note || (dirty ? 'فيه تعديلات لسه ما اتحفظتش' : '')}
-        </p>
-        <a href="/" target="_blank">
-          افتح السايت
-        </a>
-        <button
-          type="button"
-          onClick={async () => {
-            await call('/api/admin/session', { method: 'DELETE' }).catch(() => {});
-            location.reload();
-          }}
-        >
-          خروج
-        </button>
-        <button type="button" className="btn" disabled={!dirty || busy} onClick={save}>
-          {busy ? 'بيحفظ…' : 'احفظ'}
-        </button>
-      </header>
-      <div className="adm-body">
-        <nav>
-          {schema.map((x) => (
-            <button type="button" key={x.k} aria-current={tab === x.k} onClick={() => setTab(x.k)}>
-              {x.label}
-            </button>
-          ))}
-          <button type="button" aria-current={tab === 'media'} onClick={() => setTab('media')}>
-            الصور والملفات ({media.length})
-          </button>
-          <button type="button" aria-current={tab === 'inbox'} onClick={() => setTab('inbox')}>
-            الرسايل ({inbox.length})
-          </button>
-        </nav>
-        <main key={tab}>
-          {f ? (
-            <>
-              <Input
-                f={f}
-                v={v[f.k]}
-                set={(x) => {
-                  setNote('');
-                  setBad(false);
-                  setV((p) => ({ ...p, [f.k]: typeof x === 'function' ? x(p[f.k]) : x }));
-                }}
-              />
-            </>
-          ) : tab === 'media' ? (
-            <section className="list">
-              <h3>الصور والملفات</h3>
-              {!media.length && <p className="none">لسه ما رفعتش حاجة. ارفع من جوه أي مشروع وهتظهر هنا.</p>}
-              <div className="gal big">
-                {media.map((m) => {
-                  const on = used.includes(m.id);
-                  return (
-                    <figure key={m.id}>
-                      {m.pdf ? <p className="none">PDF</p> : <img src={'/media/' + m.id} alt="" loading="lazy" />}
-                      <figcaption>
-                        {on ? 'مستخدمة' : 'مش مستخدمة'}
-                        {!on && (
-                          <button
-                            type="button"
-                            className="del"
-                            onClick={async () => {
-                              if (!confirm('تمسح الملف ده نهائي؟')) return;
-                              try {
-                                await call('/api/admin/media?id=' + m.id, { method: 'DELETE' });
-                                setMedia((a) => a.filter((x) => x.id !== m.id));
-                              } catch (x) {
-                                setBad(true);
-                                setNote(x.message);
-                              }
-                            }}
-                          >
-                            امسح
-                          </button>
-                        )}
-                      </figcaption>
-                    </figure>
-                  );
-                })}
-              </div>
-            </section>
-          ) : (
-            <section className="list">
-              <h3>الرسايل</h3>
-              {!inbox.length && <p className="none">لسه مفيش رسايل.</p>}
-              <ul>
-                {inbox.map((m) => (
-                  <li className="msg" key={m.id}>
-                    <b>
-                      <bdi>{m.name || 'من غير اسم'}</bdi>
-                    </b>{' '}
-                    <a dir="ltr" href={`mailto:${m.reply}`}>
-                      {m.reply}
-                    </a>{' '}
-                    <small>{new Date(m.at).toLocaleString('ar-EG')}</small>
-                    <p dir="auto">{m.body}</p>
-                    <button
-                      type="button"
-                      className="del"
-                      onClick={async () => {
-                        if (!confirm('تمسح الرسالة دي؟')) return;
-                        try {
-                          await call('/api/admin/messages?id=' + m.id, { method: 'DELETE' });
-                          setInbox(inbox.filter((x) => x.id !== m.id));
-                        } catch (x) {
-                          setBad(true);
-                          setNote(x.message);
-                        }
-                      }}
-                    >
-                      امسح
-                    </button>
-                  </li>
+    <Desk.Provider value={{ L, O, lang, media, ask, toast, add: (u, pdf) => setMedia((m) => [{ id: u.split('/').pop(), pdf }, ...m]) }}>
+      <div className="adm shell" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+        {open && <button type="button" className="veil" aria-label={L('اقفل القايمة')} onClick={() => setOpen(false)} />}
+        <aside className={open ? 'a-rail a-open' : 'a-rail'}>
+          <p className="me">
+            {v.hero.photo && <img src={v.hero.photo} alt="" />}
+            <span>
+              <b>Ziad Sabry</b>
+              {L('لوحة التحكم')}
+            </span>
+          </p>
+          <nav aria-label={L('القايمة')}>
+            {menu.map(([title, keys]) => (
+              <div key={title}>
+                {title && <h2>{L(title)}</h2>}
+                {keys.map((k) => (
+                  <button type="button" key={k} data-tab={k} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>
+                    <Icon n={k} />
+                    <span>{L(labels[k])}</span>
+                    {field[k] && v[k] !== saved[k] && <i className="dot" title={L('فيه تعديلات لسه ما اتحفظتش')} />}
+                    {k === 'inbox' && inbox.length > 0 && <small>{inbox.length}</small>}
+                  </button>
                 ))}
-              </ul>
-            </section>
+              </div>
+            ))}
+          </nav>
+          <div className="rail-end">
+            <Theme L={L} />
+            <LangButton lang={lang} flip={flip} />
+            <button
+              type="button"
+              className="quiet out"
+              onClick={async () => {
+                await call('/api/admin/session', { method: 'DELETE' }).catch(() => {});
+                location.reload();
+              }}
+            >
+              {L('خروج')}
+            </button>
+          </div>
+        </aside>
+        <div className="desk">
+          <header className="adm-top">
+            <button type="button" className="burger" aria-label={L('القايمة')} aria-expanded={open} onClick={() => setOpen(true)}>
+              <Icon n="menu" />
+            </button>
+            <h1>{L(labels[tab])}</h1>
+            <p role="status">{L(note || (dirty ? 'فيه تعديلات لسه ما اتحفظتش' : ''))}</p>
+            {dirty && !busy && (
+              <button
+                type="button"
+                className="quiet undo"
+                onClick={async () => {
+                  if (!(await ask('ترجع لآخر نسخة محفوظة؟ كل اللي غيّرته من بعدها هيروح.', 'رجّع آخر نسخة'))) return;
+                  setV(saved);
+                  setErr('');
+                  if (item !== undefined) go(tab);
+                }}
+              >
+                {L('الغي التعديلات')}
+              </button>
+            )}
+            <a className="quiet" href="/" target="_blank">
+              <span>{L('افتح الموقع')}</span>
+              <Icon n="out" />
+            </a>
+            <button type="button" className="btn" disabled={!dirty || busy} onClick={save} title="Ctrl + S">
+              {L(busy ? 'بيحفظ…' : 'احفظ')}
+            </button>
+          </header>
+          {err && (
+            <div className="err oops" role="alert">
+              <p>{L(err)}</p>
+              {place && (
+                <button type="button" className="line" onClick={() => go(place.k, paged.includes(place.k) && nth ? nth - 1 : undefined)}>
+                  {L('روح للمكان')}
+                </button>
+              )}
+            </div>
           )}
-        </main>
+          <main key={`${tab}/${item ?? ''}`}>
+            {tab === 'home' ? (
+              <Home v={v} inbox={inbox} go={go} stamp={stamp} />
+            ) : tab === 'media' ? (
+              <Library used={JSON.stringify([v, saved])} remove={drop('media', setMedia)} />
+            ) : tab === 'inbox' ? (
+              <Inbox inbox={inbox} remove={drop('messages', setInbox)} />
+            ) : inside ? (
+              <Editor f={f} v={v[tab]} set={set} i={item} part={part} go={go} />
+            ) : tab === 'cases' ? (
+              <Projects f={f} v={v.cases} set={set} go={go} />
+            ) : f.type === 'list' ? (
+              <List top f={f} v={v[tab]} set={set} onOpen={tab === 'posts' ? (i) => go('posts', i) : undefined} />
+            ) : (
+              <Input f={f} v={v[tab]} set={set} />
+            )}
+          </main>
+        </div>
+        {snack && (
+          <div className="snack" role="status" key={snack.id}>
+            <bdi>{snack.text}</bdi>
+            <button
+              type="button"
+              onClick={() => {
+                snack.undo();
+                setSnack(null);
+              }}
+            >
+              {L('رجّعه')}
+            </button>
+          </div>
+        )}
+        {q && <Ask q={q} L={L} />}
       </div>
-    </Files.Provider>
+    </Desk.Provider>
   );
 }

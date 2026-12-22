@@ -12,7 +12,8 @@ export function Logo({ name, icon }) {
       </span>
     );
   if (mono.has(icon)) return <span className="mono" aria-hidden="true" style={{ '--i': `url(/logos/${icon}.svg)` }} />;
-  return <img src={`/logos/${icon}.svg`} alt="" width={38} height={38} loading="lazy" />;
+  // Small files, fetched quietly up front: waiting for the scroll left the grid empty for a moment.
+  return <img src={`/logos/${icon}.svg`} alt="" width={38} height={38} fetchPriority="low" />;
 }
 export function Stack() {
   const { tr, site } = usePrefs();
