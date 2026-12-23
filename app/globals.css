@@ -29,8 +29,9 @@ h1,h2,h3{font-stretch:118%;font-weight:750;line-height:1.05;letter-spacing:-.025
 .switch i{width:20px;height:20px;border-radius:50%;background:var(--ink);transition:translate .25s cubic-bezier(.2,.8,.2,1)}
 .switch[aria-checked=true] i{translate:20px}[dir=rtl] .switch[aria-checked=true] i{translate:-20px}
 
-.hero{--pw:max(min(38vw,calc((100svh - 312px)*.75),640px),min(34vw,384px));background:var(--bg);color:var(--ink);overflow:clip;isolation:isolate;padding:clamp(12px,1.6vw,24px) var(--pad) 0;display:grid;grid-template-columns:minmax(0,1fr) var(--pw) minmax(0,1fr);grid-template-rows:calc(var(--pw)/.75) auto;column-gap:clamp(36px,5.4vw,96px)}
-.hero h1{grid-area:1/1/2/-1;z-index:2;pointer-events:none;align-self:start;display:flex;justify-content:space-between;font-size:13.8vw;line-height:1;font-weight:800;font-stretch:125%;letter-spacing:-.055em;margin-top:calc(min(var(--pw)*.6,var(--pw)/.75 - 322px - .24em) - .86em)}
+.hero{--list:322px;--pw:max(min(38vw,calc((100svh - 312px)*.75),640px),min(34vw,384px));background:var(--bg);color:var(--ink);overflow:clip;isolation:isolate;padding:clamp(12px,1.6vw,24px) var(--pad) 0;display:grid;grid-template-columns:minmax(0,1fr) var(--pw) minmax(0,1fr);grid-template-rows:calc(var(--pw)/.75) auto;column-gap:clamp(36px,5.4vw,96px)}
+@media(min-width:1500px){.hero{--list:264px}}
+.hero h1{grid-area:1/1/2/-1;z-index:2;pointer-events:none;align-self:start;display:flex;justify-content:space-between;font-size:13.8vw;line-height:1;font-weight:800;font-stretch:125%;letter-spacing:-.055em;margin-top:calc(min(var(--pw)*.6,var(--pw)/.75 - var(--list) - .24em) - .86em)}
 [lang=ar] .hero h1{font-size:11.6vw;line-height:1.5;letter-spacing:0;margin-top:calc(min(var(--pw)*.53,var(--pw)/.75 - 290px - .46em) - 1.05em)}[dir=rtl] .hero .jacks{padding-bottom:0}
 .hero figure{grid-area:1/2;margin:0;z-index:1;border-radius:18px;overflow:clip;animation:unveil 1.1s cubic-bezier(.16,1,.3,1) both}.hero .front{z-index:3;pointer-events:none}
 .hero figure img{width:100%;height:100%;object-fit:cover}
