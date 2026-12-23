@@ -11,7 +11,42 @@ const Arrow = ({ back }) => (
 );
 
 /** Screens where Nova stands on something real: the edge it walks on, in % of the picture. */
-const PET = { '/flow/ci-ask.webp': { left: '12.4%', right: '7.3%', top: '4%', height: '50.9%' } };
+const PET = { '/flow/ci-ask-v2.webp': { left: '12.4%', right: '7.3%', top: '4%', height: '50.9%' } };
+
+/**
+ * Keeps the Dynamic Island off the content. A real iPhone screenshot is blank behind it. If this picture has
+ * anything there, it was taken without a status bar, so the whole picture moves below the island instead.
+ */
+function clearIsland(img) {
+  if (!img?.naturalWidth || !img.closest('.phone .screen')) return;
+  try {
+    const w = 110,
+      h = 239,
+      cv = Object.assign(document.createElement('canvas'), { width: w, height: h }),
+      g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    const px = (x, y, a, b) => g.getImageData(x, y, a, b).data;
+    // Compare each row with itself, so a gradient or a faint pattern does not count as content.
+    let busy = 0;
+    for (let y = 3; y < 13; y++) {
+      const row = px(33, y, 44, 1);
+      let lo = 255,
+        hi = 0;
+      for (let i = 0; i < row.length; i += 4) {
+        const v = row[i] * 0.3 + row[i + 1] * 0.59 + row[i + 2] * 0.11;
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+      if (hi - lo > 45) busy++;
+    }
+    const [r, gr, b] = px(2, 1, 1, 1);
+    img.style.backgroundColor = `rgb(${r} ${gr} ${b})`;
+    img.toggleAttribute('data-low', busy > 0);
+  } catch {
+    // A picture from another site cannot be read. Moving it down is the safe choice.
+    img.toggleAttribute('data-low', true);
+  }
+}
 
 /** A product's screens on a ring: it turns by itself while in view, and by arrows, drag, keys or name. It never ends. */
 export function Flow({ c, eager }) {
@@ -116,7 +151,7 @@ export function Flow({ c, eager }) {
                 }
               }}
             >
-              <img src={src(i)} draggable={false} loading={eager && !i ? 'eager' : 'lazy'} alt={d === 0 ? `${c.title}: ${tr(x.title)}` : ''} />
+              <img ref={(el) => { if (el?.complete) clearIsland(el); }} onLoad={(e) => clearIsland(e.currentTarget)} src={src(i)} draggable={false} loading={eager && !i ? 'eager' : 'lazy'} alt={d === 0 ? `${c.title}: ${tr(x.title)}` : ''} />
             </button>
           );
         })}

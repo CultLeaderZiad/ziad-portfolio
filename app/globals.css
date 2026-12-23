@@ -83,7 +83,7 @@ h1,h2,h3{font-stretch:118%;font-weight:750;line-height:1.05;letter-spacing:-.025
 .stage{position:relative;isolation:isolate;touch-action:pan-y;user-select:none;perspective:1700px}
 .screen{position:absolute;padding:0;transition:transform .85s cubic-bezier(.2,.85,.2,1),opacity .5s,filter .6s;cursor:pointer}
 .screen[aria-hidden=false]{cursor:grab}.screen[data-far]{opacity:0!important;pointer-events:none}
-.screen img{width:100%;height:100%;object-fit:cover;object-position:top}
+.screen img{width:100%;height:100%;object-fit:contain;object-position:top}
 .turn-btn{position:absolute;z-index:30;top:50%;width:56px;height:56px;margin-top:-28px;display:grid;place-items:center;border-radius:50%;background:var(--btn);color:var(--btn-ink);box-shadow:0 10px 30px -8px #000;transition:scale .2s,background-color .2s}.turn-btn:hover{background:var(--c);scale:1.08}[data-theme=light] .turn-btn:hover{color:#fff}.turn-btn:active{scale:.95}
 .back-arrow{rotate:180deg}[dir=rtl] .turn-btn svg{rotate:180deg}[dir=rtl] .turn-btn .back-arrow{rotate:0deg}
 /* iPhone 18 Pro Max: a 440 x 956 point screen, so everything is a share of --w, the width of the front phone. The arrows sit under it, never on a screen. */
@@ -91,14 +91,14 @@ h1,h2,h3{font-stretch:118%;font-weight:750;line-height:1.05;letter-spacing:-.025
 .phone .stage{--w:min(35.5cqw,300px);height:calc(var(--w)*2.18 + 84px)}
 @container (max-width:480px){.phone .stage{--w:62cqw}}
 .phone .screen{width:var(--w);aspect-ratio:460/976;top:0;left:50%;border-radius:calc(var(--w)*.165);padding:calc(var(--w)*.0215);background:linear-gradient(135deg,#83858b,#2a2b2f 14% 86%,#6c6e74);box-shadow:0 calc(var(--w)*.13) calc(var(--w)*.22) calc(var(--w)*-.09) #000,inset 0 0 0 calc(var(--w)*.008) #050506;--s:calc(1 - var(--a)*.14);transform:translateX(calc(-50% + var(--d)*min(var(--w)*1.02,50cqw - var(--w)*.43))) scale(var(--s));filter:brightness(calc(1 - var(--a)*.32));opacity:calc(2 - var(--a))}
-.phone .screen img{border-radius:calc(var(--w)*.144);background:#000}
+.phone .screen img{border-radius:calc(var(--w)*.144);background:#000;object-position:center}.phone .screen img[data-low]{padding:14% 0 3%}
 .phone .screen:after{content:"";position:absolute;top:calc(var(--w)*.0215 + var(--w)*.03);left:50%;width:27%;aspect-ratio:122/36;translate:-50% 0;border-radius:99px;background:#000}
 .phone .turn-btn{top:auto;bottom:0;margin:0}.phone .go-prev{inset-inline-start:calc(50% - 66px)}.phone .go-next{inset-inline-end:calc(50% - 66px)}
 .browser .stage{--w:min(66%,1040px);aspect-ratio:1320/560;max-height:680px;margin-inline:calc(-1*clamp(16px,2.4vw,36px))}.flow{overflow:clip}
 .browser .screen,.browser.one img{border:1px solid color-mix(in srgb,var(--c) 34%,var(--line));border-radius:16px;overflow:hidden}
 .browser .screen{width:var(--w);aspect-ratio:16/10;top:0;left:50%;background:#08090b;box-shadow:0 50px 90px -40px color-mix(in srgb,var(--c) 40%,#000),0 30px 60px -30px #000;transform:translateX(calc(-50% + var(--d)*58%)) translateZ(calc(var(--a)*-300px)) rotateY(calc(var(--d)*-34deg));filter:brightness(calc(1 - var(--a)*.45))}
-.browser .go-prev{inset-inline-start:calc(17% - 28px)}.browser .go-next{inset-inline-end:calc(17% - 28px)}
-.browser.one .stage{margin:0;aspect-ratio:16/10}.browser.one img{width:100%;height:100%;object-fit:cover;object-position:top}
+.browser:not(.one) .stage{padding-bottom:84px;box-sizing:content-box}.browser .turn-btn{top:auto;bottom:0;margin:0}.browser .go-prev{inset-inline-start:calc(50% - 66px)}.browser .go-next{inset-inline-end:calc(50% - 66px)}
+.browser.one .stage{margin:0;aspect-ratio:16/10}.browser.one img{width:100%;height:100%;object-fit:contain;object-position:top;background:#08090b}
 .tell{margin:clamp(22px,2.6vw,38px) auto 0;text-align:center;min-height:5.6em;max-width:680px;animation:settle .5s cubic-bezier(.2,.9,.25,1)}
 .tell b{display:block;font-size:clamp(1.35rem,2vw,1.8rem);font-stretch:118%;font-weight:750;line-height:1.2;color:var(--c)}.tell p{margin-top:8px;font-size:clamp(1.05rem,1.3vw,1.2rem);text-wrap:balance}
 .track{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px}
