@@ -131,6 +131,7 @@ export function PatchBay({ children, plain }) {
       g.lineCap = 'round';
       const w = W < 560 ? 3.5 : 6;
       for (const c of [...cables].sort((a, b) => a.glow - b.glow)) {
+        if (!c.pts.length) continue; // not laid out yet
         const col = colors[c.project];
         g.globalAlpha = 0.16 + 0.84 * c.glow;
         g.strokeStyle = 'rgba(0,0,0,.35)';
