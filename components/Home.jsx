@@ -18,6 +18,14 @@ const Lead = ({ flip }) => (
     <path className="live" pathLength={1} d="M24 0C24 104 296 40 296 142" />
   </svg>
 );
+/** Phone apps stand two by two, side by side. Everything else keeps its own full row. */
+const rows = (cases) => {
+  const small = cases.filter((c) => c.device === 'phone' && c.flow.length);
+  return cases.flatMap((c) => {
+    const k = small.indexOf(c);
+    return k < 0 ? [[c]] : k % 2 ? [] : [small.slice(k, k + 2)];
+  });
+};
 function Product({ c, i }) {
   const { tr } = usePrefs();
   return (
@@ -101,11 +109,17 @@ export function Home({ activity }) {
       {site.show.work && (
         <section id="work" className="work">
           <h2 className="sr">{tr(ui.work)}</h2>
-          {site.cases
-            .filter((c) => c.page)
-            .map((c, i) => (
-              <Product key={c.id} c={c} i={i} />
-            ))}
+          {rows(site.cases.filter((c) => c.page)).map((r, i) =>
+            r.length > 1 ? (
+              <div className="pair" key={r[0].id}>
+                {r.map((c, k) => (
+                  <Product key={c.id} c={c} i={k} />
+                ))}
+              </div>
+            ) : (
+              <Product key={r[0].id} c={r[0]} i={i} />
+            ),
+          )}
         </section>
       )}
 

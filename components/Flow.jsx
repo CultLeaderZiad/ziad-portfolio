@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefs } from './Prefs';
 import { Nova } from './Nova';
-import { t } from '@/lib/content';
+import { t, ui } from '@/lib/content';
 
 const Arrow = ({ back }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className={back ? 'back-arrow' : ''}>
@@ -22,6 +22,10 @@ export function Flow({ c, eager }) {
     dragged = useRef(false);
   const items = c.flow.filter((x) => x.img),
     n = items.length;
+  const twoTone = items.some((x) => x.dark);
+  const [tone, setTone] = useState('both');
+  // "Both" alternates, so a light and a dark screen are always side by side.
+  const src = (i) => (items[i].dark && (tone === 'dark' || (tone === 'both' && i % 2)) ? items[i].dark : items[i].img);
   const [at, setAt] = useState(0);
   const [auto, setAuto] = useState(true),
     [seen, setSeen] = useState(false);
@@ -67,6 +71,15 @@ export function Flow({ c, eager }) {
         }
       }}
     >
+      {twoTone && (
+        <div className="tone" role="group" aria-label={tr(t('Screen theme', 'لون الشاشات'))}>
+          {['both', 'light', 'dark'].map((k) => (
+            <button key={k} type="button" aria-pressed={tone === k} onClick={() => setTone(k)}>
+              {tr(ui[k])}
+            </button>
+          ))}
+        </div>
+      )}
       <div
         className="stage"
         onPointerDown={(e) => {
@@ -92,7 +105,7 @@ export function Flow({ c, eager }) {
               className="screen"
               tabIndex={-1}
               aria-hidden={d !== 0}
-              data-far={Math.abs(d) > (c.device === 'phone' ? 2 : 1) ? '' : undefined}
+              data-far={Math.abs(d) > 1 ? '' : undefined}
               style={{ '--d': d * side, '--a': Math.abs(d), zIndex: 20 - Math.abs(d) }}
               onClick={() => {
                 if (dragged.current) return;
@@ -103,7 +116,7 @@ export function Flow({ c, eager }) {
                 }
               }}
             >
-              <img src={x.img} draggable={false} loading={eager && !i ? 'eager' : 'lazy'} alt={d === 0 ? `${c.title}: ${tr(x.title)}` : ''} />
+              <img src={src(i)} draggable={false} loading={eager && !i ? 'eager' : 'lazy'} alt={d === 0 ? `${c.title}: ${tr(x.title)}` : ''} />
             </button>
           );
         })}
@@ -152,7 +165,7 @@ export function Flow({ c, eager }) {
           <button>{tr(t('Close', 'اقفل'))}</button>
         </form>
         <div tabIndex={0}>
-          <img src={items[now].img} loading="lazy" alt={`${c.title}: ${tr(items[now].title)}`} />
+          <img src={src(now)} loading="lazy" alt={`${c.title}: ${tr(items[now].title)}`} />
         </div>
       </dialog>
       {n > 1 && (
