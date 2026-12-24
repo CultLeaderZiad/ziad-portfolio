@@ -178,8 +178,8 @@ h1,h2,h3{font-stretch:118%;font-weight:750;line-height:1.05;letter-spacing:-.025
 .say{position:absolute;bottom:calc(100% + 14px);left:50%;translate:calc(-50% + var(--s,0px));width:max-content;max-width:min(330px,74vw);background:#cfee8e;color:#0b0c0e;font-size:clamp(1.05rem,1.5vw,1.35rem);font-weight:680;line-height:1.35;padding:14px 20px;border-radius:18px;opacity:0;scale:.6;transform-origin:calc(50% - var(--s,0px)) 110%;transition:opacity .2s,scale .3s cubic-bezier(.2,1.5,.4,1)}.say.on{opacity:1;scale:1}
 .say::after{content:"";position:absolute;top:calc(100% - 1px);left:calc(50% - var(--s,0px) - 11px);border:11px solid transparent;border-top-color:#cfee8e;border-bottom:0}
 .say i{font-style:normal;opacity:0}
-.pet{position:absolute;z-index:26;top:0;left:50%;width:var(--w);aspect-ratio:16/10;translate:-50%;pointer-events:none}.pet .nova{width:clamp(46px,9.4%,92px)}.pet .say{font-size:clamp(.85rem,1.1vw,1.05rem);padding:9px 14px;border-radius:13px;bottom:calc(100% + 11px)}
-.p-leg,.p-arm,.p-ear{fill:#8fb94f}.p-torso,.p-skull{fill:#b7e36c}.p-chest,.p-visor{fill:#10140c}.p-stem{stroke:#8fb94f;stroke-width:4}.p-ant{fill:#cfee8e}.p-eyes,.p-o{fill:#cfee8e}.p-mouth,.p-joy{fill:none;stroke:#cfee8e;stroke-width:3.6;stroke-linecap:round}
+.pet{position:absolute;z-index:26;top:0;left:50%;width:var(--w);aspect-ratio:16/10;translate:-50%;pointer-events:none}.pet .nova{width:clamp(46px,9.4%,92px)}.pet .say{font-size:clamp(.85rem,1.1vw,1.05rem);padding:9px 14px;border-radius:13px;bottom:calc(100% + 11px);background:#14170d;color:#e9f3cd;box-shadow:0 0 0 1.5px #a3c45f}.pet .say::after{border-top-color:#a3c45f}
+.p-arm,.p-ear{fill:#a3c45f}.p-leg{fill:#6d8640}.p-torso,.p-skull{fill:#bddb79}.p-chest,.p-visor{fill:#14170d}.p-stem{stroke:#a3c45f;stroke-width:4}.p-ant{fill:#d3ee91}.p-gloss{fill:none;stroke:#e9f7c4;stroke-width:4.5;stroke-linecap:round;opacity:.6}.p-gloss.in{stroke:#fff;stroke-width:3.6;opacity:.22}.p-shadow{fill:#000;opacity:.34;transform-box:fill-box;transform-origin:center;transition:opacity .2s,scale .2s}.nova:is([data-mode=air],[data-mode=held]) .p-shadow{opacity:0;scale:.5}.p-eyes,.p-o{fill:#e0f5a8}.p-mouth,.p-joy{fill:none;stroke:#e0f5a8;stroke-width:3.6;stroke-linecap:round}
 .p-joy,.p-o,.nova[data-happy] .p-eyes,.nova:is([data-mode=air],[data-mode=held]):not([data-happy]) .p-mouth{display:none}.nova[data-happy] .p-joy,.nova:is([data-mode=air],[data-mode=held]):not([data-happy]) .p-o{display:block}
 .p-face{transform:translate(calc(var(--lx,0px) + var(--turn,0px)),var(--ly,0px));transition:transform .18s ease-out}
 .founder-copy{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,84px);padding-top:clamp(36px,4.6vw,72px);align-items:start}
@@ -188,7 +188,7 @@ h1,h2,h3{font-stretch:118%;font-weight:750;line-height:1.05;letter-spacing:-.025
 @media(prefers-reduced-motion:no-preference){
 .act-days span{opacity:0;scale:.4}.on .act-days span{opacity:1;scale:1;transition:opacity .25s calc(var(--w)*13ms),scale .25s calc(var(--w)*13ms)}
 .env[data-state=bad]{animation:shake .4s}@keyframes shake{20%{translate:-8px}45%{translate:7px}70%{translate:-4px}}
-.p-body{animation:breathe 3.2s ease-in-out infinite}@keyframes breathe{50%{transform:translateY(-3px)}}
+.p-head{animation:sway 5.6s ease-in-out infinite}@keyframes sway{0%,100%{rotate:-5deg}50%{rotate:4deg}}.p-body{animation:breathe 3.2s ease-in-out infinite}@keyframes breathe{50%{transform:translateY(-3px)}}
 .p-eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
 .p-leg,.p-arm{transform-box:fill-box;transform-origin:50% 10%;transition:transform .2s}
 .nova[data-mode=walk] :is(.p-leg.l,.p-arm.r){animation:step .22s infinite alternate}.nova[data-mode=walk] :is(.p-leg.r,.p-arm.l){animation:step .22s infinite alternate-reverse}@keyframes step{from{transform:translateY(-6px)}to{transform:none}}

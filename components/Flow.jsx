@@ -11,7 +11,11 @@ const Arrow = ({ back }) => (
 );
 
 /** Screens where Nova stands on something real: the edge it walks on, in % of the picture. */
-const PET = { '/flow/ci-ask-v2.webp': { left: '12.4%', right: '7.3%', top: '4%', height: '50.9%' } };
+const PET = {
+  '/flow/ci-ask-v4.webp': { left: '12.6%', right: '12.6%', top: '4%', height: '45.4%' },
+  '/flow/ci-studio-v4.webp': { left: '40.8%', right: '17.8%', top: '4%', height: '67.9%' },
+  '/flow/ci-models-v4.webp': { left: '71.4%', right: '4.4%', top: '4%', height: '27.8%' },
+};
 
 /**
  * Keeps the Dynamic Island off the content. A real iPhone screenshot is blank behind it. If this picture has

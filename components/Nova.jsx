@@ -302,12 +302,14 @@ export function Nova({ lines, home, range = [0, 1], chatty, onPlay }) {
         aria-label={tr(t('Nova, the Cyreax robot. Press to make it jump and talk, or drag it around.', 'Nova، روبوت Cyreax. اضغط يتنطط ويتكلم، أو امسكه وحرّكه.'))}
       >
         <svg viewBox="0 -8 140 158" aria-hidden="true">
+          <ellipse className="p-shadow" cx="70" cy="145" rx="36" ry="4.5" />
           <g className="p-body">
             <rect className="p-leg l" x="40" y="124" width="26" height="19" rx="9" />
             <rect className="p-leg r" x="74" y="124" width="26" height="19" rx="9" />
             <rect className="p-arm l" x="24" y="92" width="17" height="36" rx="8.5" />
             <rect className="p-arm r" x="99" y="92" width="17" height="36" rx="8.5" />
-            <rect className="p-torso" x="38" y="84" width="64" height="48" rx="20" />
+            <rect className="p-torso" x="38" y="84" width="64" height="48" rx="21" />
+            <path className="p-gloss" d="M45 106 Q45 92 57 91" />
             <mask id={mask} maskUnits="userSpaceOnUse" x="52" y="90" width="36" height="36">
               <image href="/brand/cyreax-x.webp" x="52" y="90" width="36" height="36" />
             </mask>
@@ -317,14 +319,16 @@ export function Nova({ lines, home, range = [0, 1], chatty, onPlay }) {
               <circle className="p-ant" cx="70" cy="7" r="7.5" />
               <rect className="p-ear" x="11" y="48" width="13" height="24" rx="6.5" />
               <rect className="p-ear" x="116" y="48" width="13" height="24" rx="6.5" />
-              <rect className="p-skull" x="22" y="22" width="96" height="70" rx="28" />
-              <rect className="p-visor" x="32" y="34" width="76" height="46" rx="21" />
+              <rect className="p-skull" x="22" y="22" width="96" height="70" rx="33" />
+              <path className="p-gloss" d="M28 55 Q28 30 52 28" />
+              <rect className="p-visor" x="32" y="34" width="76" height="46" rx="22" />
+              <path className="p-gloss in" d="M38 53 Q39 41 51 40" />
               <g className="p-face">
                 <g className="p-eyes">
-                  <rect x="48" y="47" width="12" height="17" rx="6" />
-                  <rect x="80" y="47" width="12" height="17" rx="6" />
+                  <rect x="48" y="45" width="12.5" height="19" rx="6.2" />
+                  <rect x="79.5" y="45" width="12.5" height="19" rx="6.2" />
                 </g>
-                <path className="p-joy" d="M46 59 Q54 48 62 59 M78 59 Q86 48 94 59" />
+                <path className="p-joy" d="M46 54 Q54 63 62 54 M78 54 Q86 63 94 54" />
                 <path className="p-mouth" d="M62 70 Q70 76 78 70" />
                 <circle className="p-o" cx="70" cy="71" r="4.2" />
               </g>
