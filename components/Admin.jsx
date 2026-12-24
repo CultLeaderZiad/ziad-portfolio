@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { optionIn, textIn } from '@/lib/admin-text';
 import { blankOf, schema } from '@/lib/schema';
 import { Desk, Fields, Icon, Input, List, Pick, Tools, VisSwitch, call, gapText, gaps, useDesk, useDrag, useList } from './AdminFields';
-import { Nova } from './Nova';
+import { Marv } from './Marv';
 import { Prefs } from './Prefs';
 
 const menu = [
@@ -85,8 +85,8 @@ export function Login({ start }) {
       >
         <div className="door-bot">
           <Prefs site={null}>
-            <div className="nova-zone">
-              <Nova chatty key={lang} lines={[L('أهلاً يا زياد. الموقع مستنيك.'), L('امسكني وارميني لو زهقان.')]} home={0.5} />
+            <div className="marv-zone">
+              <Marv chatty key={lang} lines={[L('أهلاً يا زياد. الموقع مستنيك.'), L('امسكني وارميني لو زهقان.')]} home={0.5} />
             </div>
           </Prefs>
         </div>

@@ -25,7 +25,7 @@
 /* sign in */
 .door{display:grid;place-items:center;padding:24px;position:relative}.door>.lang-btn{position:absolute;inset-block-start:16px;inset-inline-end:20px}
 .login{width:min(100%,380px);display:grid;gap:18px}.login h1{font-size:2rem}
-.door-bot{position:relative;height:200px;border-bottom:1px solid var(--line)}.door-bot .nova{width:112px}
+.door-bot{position:relative;height:200px;border-bottom:1px solid var(--line)}.door-bot .marv{width:112px}
 
 /* frame */
 .shell{display:grid;grid-template-columns:264px minmax(0,1fr)}

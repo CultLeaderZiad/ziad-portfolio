@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { usePrefs } from './Prefs';
-import { Nova } from './Nova';
+import { Marv } from './Marv';
 import { t, ui } from '@/lib/content';
 
 const Arrow = ({ back }) => (
@@ -10,9 +10,9 @@ const Arrow = ({ back }) => (
   </svg>
 );
 
-/** Screens where Nova stands on something real: the edge it walks on, in % of the picture. */
+/** Screens where Marv stands on something real: the edge it walks on, in % of the picture. */
 const PET = {
-  '/flow/ci-ask-v4.webp': { left: '12.6%', right: '12.6%', top: '4%', height: '45.4%' },
+  '/flow/ci-ask-v5.webp': { left: '12.6%', right: '12.6%', top: '4%', height: '45.4%' },
   '/flow/ci-studio-v4.webp': { left: '40.8%', right: '17.8%', top: '4%', height: '67.9%' },
   '/flow/ci-models-v4.webp': { left: '71.4%', right: '4.4%', top: '4%', height: '27.8%' },
 };
@@ -161,8 +161,8 @@ export function Flow({ c, eager }) {
         })}
         {PET[items[now].img] && site.founder.bot && (
           <div className="pet" key={`pet${now}`}>
-            <div className="nova-zone" style={PET[items[now].img]}>
-              <Nova lines={site.founder.play.map((s) => tr(s.text)).filter(Boolean)} home={0.2} onPlay={() => setAuto(false)} />
+            <div className="marv-zone" style={PET[items[now].img]}>
+              <Marv lines={site.founder.play.map((s) => tr(s.text)).filter(Boolean)} home={0.2} onPlay={() => setAuto(false)} />
             </div>
           </div>
         )}

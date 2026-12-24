@@ -1,6 +1,6 @@
 'use client';
 import { usePrefs } from './Prefs';
-import { Nova } from './Nova';
+import { Marv } from './Marv';
 
 const WORDMARK = '/brand/cyreax-wordmark.webp';
 
@@ -24,8 +24,8 @@ export function Founder() {
           </div>
         )}
         {f.bot && (
-          <div className="nova-zone">
-            <Nova chatty lines={f.says.map((s) => tr(s.text)).filter(Boolean)} home={lang === 'ar' ? 0.04 : 0.96} range={lang === 'ar' ? [0, 0.22] : [0.78, 1]} />
+          <div className="marv-zone">
+            <Marv chatty lines={f.says.map((s) => tr(s.text)).filter(Boolean)} home={lang === 'ar' ? 0.04 : 0.96} range={lang === 'ar' ? [0, 0.22] : [0.78, 1]} />
           </div>
         )}
       </div>

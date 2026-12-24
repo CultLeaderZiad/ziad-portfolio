@@ -4,14 +4,14 @@ import { usePrefs } from './Prefs';
 import { t } from '@/lib/content';
 
 /**
- * Nova, the assistant inside Cyreax Intelligence, living on the bottom edge of its parent.
+ * Marv, the assistant inside Cyreax Intelligence, living on the bottom edge of its parent.
  * Wanders and hops alone, watches the pointer, talks when pressed, and can be picked up and thrown.
  */
-export function Nova({ lines, home, range = [0, 1], chatty, onPlay }) {
+export function Marv({ lines, home, range = [0, 1], chatty, onPlay }) {
   const { tr } = usePrefs();
   const root = useRef(null),
     bubble = useRef(null);
-  const mask = `nova${useId().replace(/\W/g, '')}`;
+  const mask = `marv${useId().replace(/\W/g, '')}`;
   const [n, setN] = useState(0),
     [typed, setTyped] = useState(0),
     [landed, setLanded] = useState(false),
@@ -274,7 +274,7 @@ export function Nova({ lines, home, range = [0, 1], chatty, onPlay }) {
   }, [landed, line, n, chatty]);
 
   return (
-    <div ref={root} className="nova" data-mode="wait">
+    <div ref={root} className="marv" data-mode="wait">
       {line && (
         <p ref={bubble} className={`say ${landed && open ? 'on' : ''}`}>
           <span className="sr">{line}</span>
@@ -299,7 +299,7 @@ export function Nova({ lines, home, range = [0, 1], chatty, onPlay }) {
             api.current.step(d);
           }
         }}
-        aria-label={tr(t('Nova, the Cyreax robot. Press to make it jump and talk, or drag it around.', 'Nova، روبوت Cyreax. اضغط يتنطط ويتكلم، أو امسكه وحرّكه.'))}
+        aria-label={tr(t('Marv, the Cyreax robot. Press to make it jump and talk, or drag it around.', 'Marv، روبوت Cyreax. اضغط يتنطط ويتكلم، أو امسكه وحرّكه.'))}
       >
         <svg viewBox="0 -8 140 158" aria-hidden="true">
           <ellipse className="p-shadow" cx="70" cy="145" rx="36" ry="4.5" />
